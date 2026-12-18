@@ -12,10 +12,14 @@ Pipeline: message -> extract links/numbers/brands -> link check + text classifie
     copy .env.example .env      # then put your bot token in .env
     python -m scamcheck.bot
 
+## Tests
+    pip install -r requirements-dev.txt
+    python -m pytest
+
 ## Phases
 - [x] 0 Setup
 - [x] 1 Telegram bot + extractor
-- [ ] 2 Link analyzer
+- [x] 2 Link analyzer (`scamcheck/link_analyzer.py`: look-alikes, brand on wrong domain, bad TLDs, shorteners, IP/hyphens, WHOIS age)
 - [ ] 3 Text classifier
 - [ ] 4 Visual page check
 - [ ] 5 Score fusion + alerts
