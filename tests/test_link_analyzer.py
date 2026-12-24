@@ -82,6 +82,22 @@ def test_userinfo_trick():
     assert has(run("http://paypal.com@evil.com"), "'@'")
 
 
+def test_disguised_host_brand_or_domain_in_userinfo():
+    for u in ["http://paypal.com@evil.com", "https://www.paypal.com:x@example.org/login",
+              "https://google@example.org", "http://192.168.0.1@example.org", "http://paypal.com@1.2.3.4/x",
+              "https://paypal.com@bit.ly/x"]:
+        r = run(u)
+        assert r.score >= 70, u
+        assert r.reasons[0].startswith("disguised host: the real destination is "), u
+    assert r.reasons[0].endswith("bit.ly")
+    assert run("http://paypal.com@evil.com").reasons[0].endswith("is evil.com")
+
+
+def test_plain_userinfo_not_treated_as_disguise():
+    r = run("https://bob@example.org/inbox")
+    assert r.score < 70 and not has(r, "disguised host")
+
+
 def test_message_brand_mismatch():
     r = run("https://example.com/track", message_brands=["la poste"])
     assert has(r, "Message talks about la poste")

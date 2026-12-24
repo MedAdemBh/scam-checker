@@ -68,6 +68,8 @@ TWO_LABEL_SUFFIXES = {
 # Visually confusable characters -> what they imitate.
 HOMOGLYPHS = str.maketrans({"0": "o", "1": "l", "3": "e", "4": "a", "5": "s", "7": "t", "8": "b", "$": "s"})
 
+DISGUISED_MIN = 70  # minimum score for a 'brand-or-domain@real-host' URL
+
 # Score weights (summed, capped at 100).
 W = {
     "ip": 45, "shortener": 30, "tld": 25, "hyphens_many": 20, "hyphens_some": 10,
@@ -87,12 +89,14 @@ class LinkResult:
 # ---------------------------------------------------------------- parsing helpers
 
 def parse_host(url: str) -> tuple:
-    """Return (host, has_userinfo, scheme). Accepts URLs without a scheme."""
+    """Return (host, userinfo_text, scheme); userinfo_text is '' when there is no 'user@'.
+    Accepts URLs without a scheme."""
     raw = url.strip()
     scheme = raw.split("://", 1)[0].lower() if "://" in raw else ""
     parts = urlsplit(raw if "://" in raw else "//" + raw)
     host = (parts.hostname or "").lower().rstrip(".")
-    return host, "@" in (parts.netloc or ""), scheme
+    netloc = parts.netloc or ""
+    return host, netloc.rsplit("@", 1)[0] if "@" in netloc else "", scheme
 
 
 def is_ip(host: str) -> bool:
@@ -175,7 +179,7 @@ def whois_creation_date(domain: str):
     """Creation date (aware datetime) or None when unknown / lookup failed."""
     try:
         import whois  # python-whois
-        created = whois.whois(domain).creation_date
+        created = whois.whois(domain, timeout=5).creation_date
     except Exception:
         return None
     if isinstance(created, list):
@@ -187,8 +191,20 @@ def whois_creation_date(domain: str):
 
 # ---------------------------------------------------------------- main API
 
-def analyze_url(url: str, message_brands=None, use_whois: bool = True, whois_lookup=whois_creation_date,
-                now: datetime = None) -> LinkResult:
+def analyze_url(url: str, message_brands=None, **kw) -> LinkResult:
+    """Score one URL (see _analyze). A URL whose 'user@' part imitates a brand or a domain is a
+    disguised host: the text before '@' is ignored by browsers, so the score is at least DISGUISED_MIN."""
+    res = _analyze(url, message_brands, **kw)
+    host, userinfo, _ = parse_host(url)
+    if host and userinfo and (re.search(r"[a-z0-9-]+\.[a-z]{2,}|\d{1,3}(?:\.\d{1,3}){3}", userinfo.lower())
+                              or any(k in userinfo.lower() for kws in BRAND_KEYWORDS.values() for k in kws)):
+        res.score = max(res.score, DISGUISED_MIN)
+        res.reasons.insert(0, f"disguised host: the real destination is {host}")
+    return res
+
+
+def _analyze(url: str, message_brands=None, use_whois: bool = True, whois_lookup=whois_creation_date,
+             now: datetime = None) -> LinkResult:
     """Score one URL. `message_brands` = brands named in the message text (from the extractor).
     `whois_lookup(domain)` must return a creation datetime or None (injectable for tests)."""
     res = LinkResult(url=url)
