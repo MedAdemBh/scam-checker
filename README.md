@@ -12,6 +12,15 @@ Pipeline: message -> extract links/numbers/brands -> link check + text classifie
     copy .env.example .env      # then put your bot token in .env
     python -m scamcheck.bot
 
+## API
+    uvicorn scamcheck.api:app          # docs at http://127.0.0.1:8000/docs
+
+    POST /analyze   {"text": "...", "source": "gmail"}     (source is optional)
+    -> {"score": 0-100, "verdict": "ok|suspicious|scam", "reasons": [...], "urls": [...], "brands": [...], "language": "en|fr|ar"}
+
+Verdict: `scam` at score >= 85, `suspicious` from 50, otherwise `ok`. For now the score comes from the link analyzer only.
+A WHOIS lookup can take up to 5 s per new domain (cached afterwards).
+
 ## Tests
     pip install -r requirements-dev.txt
     python -m pytest
