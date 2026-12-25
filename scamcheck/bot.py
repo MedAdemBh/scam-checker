@@ -1,5 +1,5 @@
-"""Phase 1: Telegram bot. Receives a message, replies with what it found.
-Later phases plug their scores in here."""
+"""Telegram bot. Receives a message, replies with the verdict, score and reasons."""
+import asyncio
 import logging
 import os
 
@@ -7,19 +7,21 @@ from dotenv import load_dotenv
 from telegram import Update
 from telegram.ext import Application, CommandHandler, ContextTypes, MessageHandler, filters
 
-from scamcheck.extractor import extract
+from scamcheck.checker import check
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
 log = logging.getLogger("scamcheck")
 
 
+HEADERS = {"scam": "🚨 SCAM", "suspicious": "⚠️ Suspicious", "ok": "✅ Looks OK"}
+
+
 def format_reply(text: str) -> str:
-    e = extract(text)
-    lines = [f"Language: {e.language}"]
-    lines.append("Links: " + (", ".join(e.urls) if e.urls else "none"))
-    lines.append("Phones: " + (", ".join(e.phones) if e.phones else "none"))
-    lines.append("Brands: " + (", ".join(e.brands) if e.brands else "none"))
-    lines.append("\n(Scoring comes in the next phases.)")
+    r = check(text)
+    lines = [f"{HEADERS[r.verdict]} ({r.score}/100)"]
+    lines += [f"- {reason}" for reason in r.reasons]
+    if r.verdict != "ok":
+        lines.append("\nDo not click the link or send any code.")
     return "\n".join(lines)
 
 
@@ -32,7 +34,8 @@ async def on_message(update: Update, context: ContextTypes.DEFAULT_TYPE):
     if not text.strip():
         await update.message.reply_text("Send text please.")
         return
-    await update.message.reply_text(format_reply(text), disable_web_page_preview=True)
+    reply = await asyncio.to_thread(format_reply, text)  # WHOIS is slow, don't block the bot
+    await update.message.reply_text(reply, disable_web_page_preview=True)
 
 
 def main():

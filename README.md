@@ -18,14 +18,14 @@ Pipeline: message -> extract links/numbers/brands -> link check + text classifie
     POST /analyze   {"text": "...", "source": "gmail"}     (source is optional)
     -> {"score": 0-100, "verdict": "ok|suspicious|scam", "reasons": [...], "urls": [...], "brands": [...], "language": "en|fr|ar"}
 
-Verdict: `scam` at score >= 85, `suspicious` from 50, otherwise `ok`. For now the score comes from the link analyzer only.
+Verdict: `scam` at score >= 85, `suspicious` from 50, otherwise `ok`. The score combines the link analyzer and the text model.
 A WHOIS lookup can take up to 5 s per new domain (cached afterwards).
 
 ## Train the text model
     python -m scamcheck.train --download
 
 Data: SMS Spam Collection (English) plus `data/tunisian_seed.csv` (small, made-up examples).
-`text_score` does not change the verdict yet (phase 5).
+`scamcheck/checker.py` combines it with the link score. Wording alone never gives `scam`.
 
 ## Tests
     pip install -r requirements-dev.txt
@@ -37,6 +37,6 @@ Data: SMS Spam Collection (English) plus `data/tunisian_seed.csv` (small, made-u
 - [x] 2 Link analyzer (`scamcheck/link_analyzer.py`: look-alikes, brand on wrong domain, bad TLDs, shorteners, IP/hyphens, WHOIS age)
 - [x] 3 Text classifier (`scamcheck/text_classifier.py`: TF-IDF + logistic regression, `text_score` in `/analyze`)
 - [ ] 4 Visual page check
-- [ ] 5 Score fusion + alerts
+- [x] 5 Score fusion + alerts (history and feedback buttons still to do)
 - [ ] 6 RAG explanations
 - [ ] 7 Evaluation + dashboard
