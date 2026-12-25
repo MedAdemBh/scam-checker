@@ -1,0 +1,139 @@
+{
+  "name": "My workflow",
+  "nodes": [
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ],
+      "id": "2d16f0d1-b43b-429c-b9ff-c911ce611d6e",
+      "name": "When clicking ‘Execute workflow’"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "http://host.docker.internal:8000/analyze",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "{\"text\": \"verify at http://paypa1-secure.xyz/login\", \"source\": \"n8n\"}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        224,
+        0
+      ],
+      "id": "39ad3efe-1649-4051-912e-b20921becc85",
+      "name": "HTTP Request"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 4
+          },
+          "conditions": [
+            {
+              "id": "dba7aa51-e91c-49f8-8e12-8e88ad620665",
+              "leftValue": "",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "equals",
+                "name": "filter.operator.equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        448,
+        0
+      ],
+      "id": "5a798772-6678-4144-bd67-18240d787b3e",
+      "name": "If"
+    },
+    {
+      "parameters": {
+        "chatId": "5725097003",
+        "text": "=🚨 Scam alert ({{ $('HTTP Request').item.json.score }}/100)\n{{ $('HTTP Request').item.json.reasons.join('\\n') }}",
+        "additionalFields": {}
+      },
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.3,
+      "position": [
+        672,
+        -96
+      ],
+      "id": "7ac0d3ec-5d94-48de-95e4-f1e633633837",
+      "name": "Send a text message",
+      "webhookId": "2bc7a27d-babb-452a-87b6-2527e28ba09f",
+      "credentials": {
+        "telegramApi": {
+          "id": "fGEJUFiQlnF4qwuU",
+          "name": "Telegram account"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "When clicking ‘Execute workflow’": {
+      "main": [
+        [
+          {
+            "node": "HTTP Request",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HTTP Request": {
+      "main": [
+        [
+          {
+            "node": "If",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If": {
+      "main": [
+        [
+          {
+            "node": "Send a text message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "dbba7d77-51b8-4eb9-8600-322b4a1b5a95",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "610b809cf347343d99952c63cefc2f13516a9c284d31bdd8a0d6909ebecd74cc"
+  },
+  "nodeGroups": [],
+  "id": "7OcdhZJ3ENfqvobF",
+  "tags": []
+}
