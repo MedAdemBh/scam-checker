@@ -21,6 +21,12 @@ Pipeline: message -> extract links/numbers/brands -> link check + text classifie
 Verdict: `scam` at score >= 85, `suspicious` from 50, otherwise `ok`. For now the score comes from the link analyzer only.
 A WHOIS lookup can take up to 5 s per new domain (cached afterwards).
 
+## Train the text model
+    python -m scamcheck.train --download
+
+Data: SMS Spam Collection (English) plus `data/tunisian_seed.csv` (small, made-up examples).
+`text_score` does not change the verdict yet (phase 5).
+
 ## Tests
     pip install -r requirements-dev.txt
     python -m pytest
@@ -29,7 +35,7 @@ A WHOIS lookup can take up to 5 s per new domain (cached afterwards).
 - [x] 0 Setup
 - [x] 1 Telegram bot + extractor
 - [x] 2 Link analyzer (`scamcheck/link_analyzer.py`: look-alikes, brand on wrong domain, bad TLDs, shorteners, IP/hyphens, WHOIS age)
-- [ ] 3 Text classifier
+- [x] 3 Text classifier (`scamcheck/text_classifier.py`: TF-IDF + logistic regression, `text_score` in `/analyze`)
 - [ ] 4 Visual page check
 - [ ] 5 Score fusion + alerts
 - [ ] 6 RAG explanations

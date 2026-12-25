@@ -3,7 +3,7 @@ from datetime import datetime, timedelta, timezone
 import pytest
 from fastapi.testclient import TestClient
 
-from scamcheck import link_analyzer
+from scamcheck import link_analyzer, text_classifier
 from scamcheck.api import app, verdict_for
 
 client = TestClient(app)
@@ -14,6 +14,7 @@ def no_network(monkeypatch):
     """Pretend every domain is 10 years old so tests never hit WHOIS."""
     old = datetime.now(timezone.utc) - timedelta(days=3650)
     monkeypatch.setattr(link_analyzer, "whois_creation_date", lambda domain: old)
+    monkeypatch.setattr(text_classifier, "score", lambda text: None)  # ignore any locally trained model
 
 
 def post(text, **extra):
@@ -24,7 +25,7 @@ def test_scam_message():
     r = post("Your PayPal account is limited, verify at http://paypa1-secure.xyz/login now!", source="gmail")
     assert r.status_code == 200
     body = r.json()
-    assert set(body) == {"score", "verdict", "reasons", "urls", "brands", "language"}
+    assert set(body) == {"score", "verdict", "reasons", "urls", "brands", "language", "text_score", "text_words"}
     assert body["verdict"] == "scam" and body["score"] >= 85
     assert body["urls"] == ["http://paypa1-secure.xyz/login"]
     assert "paypal" in body["brands"] and body["language"] == "en"
@@ -39,7 +40,8 @@ def test_suspicious_message():
 
 def test_clean_message():
     body = post("Salut, on se voit demain ?").json()
-    assert body == {"score": 0, "verdict": "ok", "reasons": [], "urls": [], "brands": [], "language": "en"}
+    assert body == {"score": 0, "verdict": "ok", "reasons": [], "urls": [], "brands": [], "language": "en",
+                    "text_score": None, "text_words": []}
 
 
 def test_official_link_is_ok():
